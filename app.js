@@ -113,6 +113,8 @@ async function abrirVideo(blob) {
   });
   ajustarSliders(true);
   el.editor.hidden = false;
+  resetCorte();
+  aplicarModo();
   el.video.play().catch(() => {});
   status("Escolha o trecho e toque em “Gerar figurinha”.");
   prepararFFmpeg().catch(() => {}); // já vai baixando o conversor
@@ -172,6 +174,119 @@ el.video.addEventListener("timeupdate", () => {
   if (el.video.currentTime >= fim || el.video.currentTime < ini - 0.25) el.video.currentTime = ini;
 });
 
+// ---------- Recorte (dimensão) ----------
+// O recorte fica guardado em pixels do vídeo original; a caixa na tela é só a escala dele.
+
+const camada = $("camada");
+const caixa = $("caixa");
+const opcoesRecorte = $("opcoes-recorte");
+const quadrado = $("quadrado");
+const LADO_MIN = 32;
+let corte = { x: 0, y: 0, w: 0, h: 0 };
+let escala = 1;
+let arrasto = null;
+
+const modoAtual = () => document.querySelector('input[name="modo"]:checked').value;
+const vw = () => el.video.videoWidth || 1;
+const vh = () => el.video.videoHeight || 1;
+const limitar = (n, min, max) => Math.min(max, Math.max(min, n));
+
+function resetCorte() {
+  if (quadrado.checked) {
+    const lado = Math.min(vw(), vh());
+    corte = { x: (vw() - lado) / 2, y: (vh() - lado) / 2, w: lado, h: lado };
+  } else {
+    corte = { x: 0, y: 0, w: vw(), h: vh() };
+  }
+  desenharCorte();
+}
+
+function filtroRecorte() {
+  const r = Math.round;
+  return `crop=${r(corte.w)}:${r(corte.h)}:${r(corte.x)}:${r(corte.y)},`;
+}
+
+// Posiciona a camada exatamente sobre a imagem (o <video> pode ter faixas pretas em volta).
+function desenharCorte() {
+  const ew = el.video.clientWidth;
+  const eh = el.video.clientHeight;
+  if (!ew || !eh) return;
+  escala = Math.min(ew / vw(), eh / vh());
+  const cw = vw() * escala;
+  const ch = vh() * escala;
+  Object.assign(camada.style, {
+    left: `${el.video.offsetLeft + (ew - cw) / 2}px`, top: `${el.video.offsetTop + (eh - ch) / 2}px`,
+    width: `${cw}px`, height: `${ch}px`,
+  });
+  Object.assign(caixa.style, {
+    left: `${corte.x * escala}px`, top: `${corte.y * escala}px`,
+    width: `${corte.w * escala}px`, height: `${corte.h * escala}px`,
+  });
+}
+
+function aplicarModo() {
+  const recortar = modoAtual() === "recortar";
+  camada.hidden = !recortar;
+  opcoesRecorte.hidden = !recortar;
+  el.video.controls = !recortar; // os controles do vídeo ficariam embaixo da caixa
+  if (recortar) {
+    el.video.play().catch(() => {});
+    desenharCorte();
+  }
+}
+
+document.querySelectorAll('input[name="modo"]').forEach((r) => r.addEventListener("change", aplicarModo));
+$("btn-reset-corte").addEventListener("click", resetCorte);
+quadrado.addEventListener("change", () => {
+  if (!quadrado.checked) return;
+  // Vira quadrado mantendo o centro da caixa atual.
+  const lado = Math.min(corte.w, corte.h);
+  corte = { x: corte.x + (corte.w - lado) / 2, y: corte.y + (corte.h - lado) / 2, w: lado, h: lado };
+  desenharCorte();
+});
+new ResizeObserver(desenharCorte).observe(el.video);
+
+caixa.addEventListener("pointerdown", (ev) => {
+  ev.preventDefault();
+  caixa.setPointerCapture(ev.pointerId);
+  arrasto = { canto: ev.target.dataset.c || null, px: ev.clientX, py: ev.clientY, inicial: { ...corte } };
+});
+
+caixa.addEventListener("pointermove", (ev) => {
+  if (!arrasto) return;
+  const dx = (ev.clientX - arrasto.px) / escala;
+  const dy = (ev.clientY - arrasto.py) / escala;
+  const c0 = arrasto.inicial;
+
+  if (!arrasto.canto) {
+    corte = { ...c0, x: limitar(c0.x + dx, 0, vw() - c0.w), y: limitar(c0.y + dy, 0, vh() - c0.h) };
+    return desenharCorte();
+  }
+
+  // O canto oposto fica parado; o canto arrastado define o novo tamanho.
+  const sx = arrasto.canto.includes("w") ? -1 : 1;
+  const sy = arrasto.canto.includes("n") ? -1 : 1;
+  const ax = sx > 0 ? c0.x : c0.x + c0.w;
+  const ay = sy > 0 ? c0.y : c0.y + c0.h;
+  const maxW = sx > 0 ? vw() - ax : ax;
+  const maxH = sy > 0 ? vh() - ay : ay;
+  let w = c0.w + sx * dx;
+  let h = c0.h + sy * dy;
+  if (quadrado.checked) {
+    const lado = Math.abs(dx) > Math.abs(dy) ? w : h;
+    w = h = limitar(lado, LADO_MIN, Math.min(maxW, maxH));
+  } else {
+    w = limitar(w, LADO_MIN, maxW);
+    h = limitar(h, LADO_MIN, maxH);
+  }
+  corte = { x: sx > 0 ? ax : ax - w, y: sy > 0 ? ay : ay - h, w, h };
+  desenharCorte();
+});
+
+const soltar = () => { arrasto = null; };
+caixa.addEventListener("pointerup", soltar);
+caixa.addEventListener("pointercancel", soltar);
+
 // ---------- Conversão ----------
 
 function prepararFFmpeg() {
@@ -189,17 +304,17 @@ function prepararFFmpeg() {
   return carregandoFFmpeg;
 }
 
-function filtro(fps, modo) {
-  const base = `fps=${fps},scale=512:512:force_original_aspect_ratio=`;
-  return modo === "cortar"
-    ? `${base}increase:flags=lanczos,crop=512:512,format=yuva420p`
-    : `${base}decrease:flags=lanczos,format=yuva420p,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=black@0`;
+// "recorte" é um filtro crop=… já pronto, ou "" para usar o quadro inteiro.
+// Depois do recorte, a imagem é encaixada em 512×512 com bordas transparentes.
+function filtro(fps, recorte) {
+  return `${recorte}fps=${fps},scale=512:512:force_original_aspect_ratio=decrease:flags=lanczos,` +
+    "format=yuva420p,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=black@0";
 }
 
-async function converter(f, { fps, q }, ini, dur, modo) {
+async function converter(f, { fps, q }, ini, dur, recorte) {
   const args = [
     "-ss", ini.toFixed(2), "-t", dur.toFixed(2), "-i", "entrada",
-    "-vf", filtro(fps, modo), "-an",
+    "-vf", filtro(fps, recorte), "-an",
     "-c:v", "libwebp_anim", "-lossless", "0", "-quality", String(q),
     "-compression_level", "4", "-loop", "0", "-y", "saida.webp",
   ];
@@ -209,10 +324,9 @@ async function converter(f, { fps, q }, ini, dur, modo) {
 }
 
 // Trecho em MP4 com o som original, para o editor de figurinhas do próprio WhatsApp.
-async function cortarVideo(f, ini, dur, modo) {
-  const vf = modo === "cortar"
-    ? "crop='min(iw,ih)':'min(iw,ih)',scale=720:720:flags=lanczos"
-    : "scale='min(720,iw)':-2:flags=lanczos";
+async function cortarVideo(f, ini, dur, recorte) {
+  // O lado maior vira 720 px: amplia recortes pequenos (zoom) e reduz os grandes. Lados sempre pares.
+  const vf = `${recorte}scale='trunc(iw*720/max(iw,ih)/2)*2':-2:flags=lanczos`;
   const args = [
     "-ss", ini.toFixed(2), "-t", dur.toFixed(2), "-i", "entrada",
     "-map", "0:v:0", "-map", "0:a:0?", "-vf", vf,
@@ -229,7 +343,7 @@ el.gerar.addEventListener("click", async () => {
   el.gerar.disabled = true;
   const ini = +el.inicio.value;
   const dur = +el.duracao.value;
-  const modo = document.querySelector('input[name="modo"]:checked').value;
+  const recorte = modoAtual() === "recortar" ? filtroRecorte() : "";
   let progresso = null;
   try {
     if (!ffmpeg) status("Carregando o conversor (uns 30 MB, só na primeira vez)…");
@@ -243,13 +357,13 @@ el.gerar.addEventListener("click", async () => {
     };
     f.on("progress", progresso);
     status(`${etapa}…`);
-    const mp4 = await cortarVideo(f, ini, dur, modo);
+    const mp4 = await cortarVideo(f, ini, dur, recorte);
 
     let dados = null;
     for (let tentativa = 0; tentativa < TENTATIVAS.length; tentativa++) {
       etapa = tentativa === 0 ? "Gerando a figurinha" : `Deixando a figurinha mais leve (${tentativa + 1}/${TENTATIVAS.length})`;
       status(`${etapa}…`);
-      dados = await converter(f, TENTATIVAS[tentativa], ini, dur, modo);
+      dados = await converter(f, TENTATIVAS[tentativa], ini, dur, recorte);
       if (dados.byteLength <= LIMITE_BYTES) break;
     }
     mostrarResultado(dados, mp4, dur);

@@ -6,7 +6,7 @@
   <title>Figurinha do X</title>
   <meta name="description" content="Cole o link de um vídeo do X/Twitter e gere uma figurinha animada para o WhatsApp.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎞️</text></svg>">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <main>
@@ -29,7 +29,28 @@
 
     <section id="editor" class="card" hidden>
       <div id="escolha-video" class="escolha" hidden></div>
-      <video id="video" playsinline muted loop controls crossorigin="anonymous"></video>
+      <div id="palco" class="palco">
+        <video id="video" playsinline muted loop controls crossorigin="anonymous"></video>
+        <div id="camada" class="camada" hidden>
+          <div id="caixa" class="caixa">
+            <span class="alca" data-c="nw"></span><span class="alca" data-c="ne"></span>
+            <span class="alca" data-c="sw"></span><span class="alca" data-c="se"></span>
+          </div>
+        </div>
+      </div>
+
+      <fieldset class="modo">
+        <legend>Enquadramento</legend>
+        <label><input type="radio" name="modo" value="caber" checked> Vídeo inteiro (bordas transparentes)</label>
+        <label><input type="radio" name="modo" value="recortar"> Recortar</label>
+      </fieldset>
+      <div id="opcoes-recorte" class="opcoes-recorte" hidden>
+        <p class="hint">Arraste a caixa para mudar o lugar e puxe os cantos para mudar o tamanho. Caixa pequena = zoom.</p>
+        <div class="linha-opcoes">
+          <label><input type="checkbox" id="quadrado" checked> Manter quadrado</label>
+          <button type="button" id="btn-reset-corte">Recomeçar</button>
+        </div>
+      </div>
 
       <div class="campo">
         <div class="campo-topo"><span>Início</span><output id="out-inicio">0,0 s</output></div>
@@ -39,12 +60,6 @@
         <div class="campo-topo"><span>Duração</span><output id="out-duracao">3,0 s</output></div>
         <input id="duracao" type="range" min="0.5" max="8" step="0.1" value="3">
       </div>
-
-      <fieldset class="modo">
-        <legend>Enquadramento</legend>
-        <label><input type="radio" name="modo" value="caber" checked> Inteiro (bordas transparentes)</label>
-        <label><input type="radio" name="modo" value="cortar"> Cortar quadrado</label>
-      </fieldset>
 
       <button id="btn-gerar" class="primario">Gerar figurinha</button>
     </section>
@@ -76,6 +91,6 @@
 
     <footer>Tudo acontece no seu navegador; o vídeo não passa por nenhum servidor nosso.</footer>
   </main>
-  <script type="module" src="app.js?v=3"></script>
+  <script type="module" src="app.js?v=4"></script>
 </body>
 </html>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Figurinha do X</title>
+  <meta name="description" content="Cole o link de um vídeo do X/Twitter e gere uma figurinha animada para o WhatsApp.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎞️</text></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Figurinha do X</h1>
+      <p class="sub">Cole o link de um vídeo do X/Twitter e saia com uma figurinha animada para o WhatsApp.</p>
+    </header>
+
+    <form id="form-link" class="card">
+      <label for="link">Link do post</label>
+      <div class="row">
+        <input id="link" type="url" inputmode="url" placeholder="https://x.com/usuario/status/123…" autocomplete="off" required>
+        <button type="submit" id="btn-buscar">Buscar</button>
+      </div>
+      <p class="hint">Ou <label for="arquivo" class="link">escolha um vídeo do aparelho</label>.
+        <input id="arquivo" type="file" accept="video/*" hidden></p>
+    </form>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <section id="editor" class="card" hidden>
+      <div id="escolha-video" class="escolha" hidden></div>
+      <video id="video" playsinline muted loop controls crossorigin="anonymous"></video>
+
+      <div class="campo">
+        <div class="campo-topo"><span>Início</span><output id="out-inicio">0,0 s</output></div>
+        <input id="inicio" type="range" min="0" max="0" step="0.1" value="0">
+      </div>
+      <div class="campo">
+        <div class="campo-topo"><span>Duração</span><output id="out-duracao">3,0 s</output></div>
+        <input id="duracao" type="range" min="0.5" max="8" step="0.1" value="3">
+      </div>
+
+      <fieldset class="modo">
+        <legend>Enquadramento</legend>
+        <label><input type="radio" name="modo" value="caber" checked> Inteiro (bordas transparentes)</label>
+        <label><input type="radio" name="modo" value="cortar"> Cortar quadrado</label>
+      </fieldset>
+
+      <button id="btn-gerar" class="primario">Gerar figurinha</button>
+    </section>
+
+    <section id="resultado" class="card" hidden>
+      <div class="xadrez"><img id="figurinha" alt="Prévia da figurinha"></div>
+      <p id="info" class="hint"></p>
+      <div class="acoes">
+        <button id="btn-compartilhar" class="primario" hidden>Enviar pro WhatsApp</button>
+        <a id="btn-baixar" class="botao" download="figurinha.webp">Baixar .webp</a>
+      </div>
+      <details class="ajuda">
+        <summary>Como colocar no WhatsApp</summary>
+        <ul>
+          <li><b>Celular:</b> toque em “Enviar pro WhatsApp”, mande para você mesmo (ou qualquer conversa), toque na figurinha recebida e em “Adicionar aos favoritos”.</li>
+          <li><b>Computador:</b> baixe o .webp e arraste para uma conversa no WhatsApp Web ou no app de desktop. Ele chega como figurinha.</li>
+          <li>O WhatsApp não deixa sites adicionarem figurinhas direto na sua coleção; esse é o caminho mais curto.</li>
+        </ul>
+      </details>
+    </section>
+
+    <footer>Tudo acontece no seu navegador; o vídeo não passa por nenhum servidor nosso.</footer>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

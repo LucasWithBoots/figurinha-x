@@ -1,6 +1,6 @@
 # Figurinha do X
 
-Cole o link de um post do X/Twitter com vídeo ou GIF e o site gera uma figurinha animada para o WhatsApp (WebP 512×512, até 8 s, abaixo de 500 KB).
+Cole o link de um post do X/Twitter com vídeo ou GIF e o site prepara uma figurinha animada para o WhatsApp: um MP4 cortado (com som) para o editor de figurinhas do app e um WebP 512×512 abaixo de 500 KB para o WhatsApp Web.
 
 Tudo roda no navegador, sem servidor próprio:
 
@@ -12,10 +12,12 @@ Se a figurinha passar de 500 KB, o site tenta de novo com menos qualidade e meno
 
 ## Como levar para o WhatsApp
 
-- **Celular:** o botão “Enviar pro WhatsApp” abre o compartilhamento do sistema. Mande para alguém (ou para você), toque na figurinha e adicione aos favoritos.
-- **Computador:** baixe o `.webp` e arraste para uma conversa no WhatsApp Web ou desktop.
+O site gera duas coisas:
 
-O WhatsApp não deixa um site adicionar figurinhas direto na coleção; isso só é possível com um app nativo.
+- **MP4 cortado, com o som original:** no celular, salve na galeria e use o editor de figurinhas do próprio WhatsApp (ícone de figurinha → Criar → escolher o vídeo). O editor aceita até 5 s e, nas contas que já receberam as figurinhas com áudio, mantém o som. É o único jeito de ter figurinha com som.
+- **WebP animado 512×512, sem som:** no computador, arraste para uma conversa no WhatsApp Web ou desktop e ele chega como figurinha.
+
+Compartilhar o `.webp` direto do celular não funciona: o WhatsApp do iPhone recebe como foto. O WhatsApp não deixa um site adicionar figurinhas direto na coleção; só um app nativo consegue.
 
 ## Rodar localmente
 

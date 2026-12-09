@@ -50,20 +50,28 @@
     </section>
 
     <section id="resultado" class="card" hidden>
+      <h2>No celular <span class="selo">com som</span></h2>
+      <video id="video-pronto" playsinline loop controls></video>
+      <p id="info-video" class="hint"></p>
+      <div class="acoes">
+        <button id="btn-salvar-video" class="primario" hidden>Salvar vídeo</button>
+        <a id="btn-baixar-video" class="botao" download="figurinha.mp4">Baixar vídeo</a>
+      </div>
+      <ol class="passos">
+        <li>Toque em <b>Salvar vídeo</b> e, no menu que abrir, em <b>Salvar vídeo</b> de novo. Ele vai para a galeria.</li>
+        <li>No WhatsApp, abra qualquer conversa, toque no ícone de figurinha ao lado do campo de texto e depois em <b>Criar</b>.</li>
+        <li>Escolha o vídeo salvo e ajuste o trecho (o WhatsApp aceita até 5 s).</li>
+        <li>Para manter o som, toque no ícone de alto-falante no editor. Ele só aparece se a sua conta já recebeu as figurinhas com áudio.</li>
+        <li>Envie. A figurinha também fica salva na sua aba de figurinhas.</li>
+      </ol>
+
+      <h2>No computador</h2>
       <div class="xadrez"><img id="figurinha" alt="Prévia da figurinha"></div>
       <p id="info" class="hint"></p>
       <div class="acoes">
-        <button id="btn-compartilhar" class="primario" hidden>Enviar pro WhatsApp</button>
-        <a id="btn-baixar" class="botao" download="figurinha.webp">Baixar .webp</a>
+        <a id="btn-baixar" class="botao" download="figurinha.webp">Baixar figurinha (.webp)</a>
       </div>
-      <details class="ajuda">
-        <summary>Como colocar no WhatsApp</summary>
-        <ul>
-          <li><b>Celular:</b> toque em “Enviar pro WhatsApp”, mande para você mesmo (ou qualquer conversa), toque na figurinha recebida e em “Adicionar aos favoritos”.</li>
-          <li><b>Computador:</b> baixe o .webp e arraste para uma conversa no WhatsApp Web ou no app de desktop. Ele chega como figurinha.</li>
-          <li>O WhatsApp não deixa sites adicionarem figurinhas direto na sua coleção; esse é o caminho mais curto.</li>
-        </ul>
-      </details>
+      <p class="hint">Arraste o arquivo para uma conversa no WhatsApp Web ou no app de desktop e ele chega como figurinha animada, sem som. Depois, no celular, toque nela e favorite.</p>
     </section>
 
     <footer>Tudo acontece no seu navegador; o vídeo não passa por nenhum servidor nosso.</footer>

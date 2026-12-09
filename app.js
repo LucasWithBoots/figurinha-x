@@ -22,13 +22,15 @@ const el = {
   status: $("status"), editor: $("editor"), escolha: $("escolha-video"), video: $("video"),
   inicio: $("inicio"), duracao: $("duracao"), outInicio: $("out-inicio"), outDuracao: $("out-duracao"),
   gerar: $("btn-gerar"), resultado: $("resultado"), figurinha: $("figurinha"), info: $("info"),
-  compartilhar: $("btn-compartilhar"), baixar: $("btn-baixar"),
+  baixar: $("btn-baixar"), videoPronto: $("video-pronto"), infoVideo: $("info-video"),
+  salvarVideo: $("btn-salvar-video"), baixarVideo: $("btn-baixar-video"),
 };
 
 let videoBlob = null;
 let videoURL = null;
-let figurinhaFile = null;
 let figurinhaURL = null;
+let videoProntoFile = null;
+let videoProntoURL = null;
 let ffmpeg = null;
 let carregandoFFmpeg = null;
 
@@ -206,6 +208,22 @@ async function converter(f, { fps, q }, ini, dur, modo) {
   return f.readFile("saida.webp");
 }
 
+// Trecho em MP4 com o som original, para o editor de figurinhas do próprio WhatsApp.
+async function cortarVideo(f, ini, dur, modo) {
+  const vf = modo === "cortar"
+    ? "crop='min(iw,ih)':'min(iw,ih)',scale=720:720:flags=lanczos"
+    : "scale='min(720,iw)':-2:flags=lanczos";
+  const args = [
+    "-ss", ini.toFixed(2), "-t", dur.toFixed(2), "-i", "entrada",
+    "-map", "0:v:0", "-map", "0:a:0?", "-vf", vf,
+    "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p",
+    "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", "-y", "saida.mp4",
+  ];
+  const codigo = await f.exec(args);
+  if (codigo !== 0) throw new Error(`Não consegui cortar o vídeo (código ${codigo}).`);
+  return f.readFile("saida.mp4");
+}
+
 el.gerar.addEventListener("click", async () => {
   if (!videoBlob) return;
   el.gerar.disabled = true;
@@ -218,19 +236,23 @@ el.gerar.addEventListener("click", async () => {
     const f = await prepararFFmpeg();
     await f.writeFile("entrada", await fetchFile(videoBlob));
 
-    let dados = null;
-    let tentativa = 0;
+    let etapa = "Cortando o vídeo";
     progresso = ({ progress }) => {
       const p = Math.max(0, Math.min(100, Math.round(progress * 100)));
-      status(`Gerando a figurinha… ${p}%${tentativa > 0 ? ` (tentativa ${tentativa + 1}, deixando mais leve)` : ""}`);
+      status(`${etapa}… ${p}%`);
     };
     f.on("progress", progresso);
-    for (; tentativa < TENTATIVAS.length; tentativa++) {
-      status(tentativa === 0 ? "Gerando a figurinha…" : `Ficou pesada, tentando mais leve (${tentativa + 1}/${TENTATIVAS.length})…`);
+    status(`${etapa}…`);
+    const mp4 = await cortarVideo(f, ini, dur, modo);
+
+    let dados = null;
+    for (let tentativa = 0; tentativa < TENTATIVAS.length; tentativa++) {
+      etapa = tentativa === 0 ? "Gerando a figurinha" : `Deixando a figurinha mais leve (${tentativa + 1}/${TENTATIVAS.length})`;
+      status(`${etapa}…`);
       dados = await converter(f, TENTATIVAS[tentativa], ini, dur, modo);
       if (dados.byteLength <= LIMITE_BYTES) break;
     }
-    mostrarResultado(dados, dur);
+    mostrarResultado(dados, mp4, dur);
   } catch (e) {
     console.error(e);
     status(e.message || "Algo deu errado na conversão.", true);
@@ -240,9 +262,20 @@ el.gerar.addEventListener("click", async () => {
   }
 });
 
-function mostrarResultado(dados, dur) {
+function mostrarResultado(dados, mp4, dur) {
+  const blobMp4 = new Blob([mp4.buffer], { type: "video/mp4" });
+  videoProntoFile = new File([blobMp4], "figurinha.mp4", { type: "video/mp4" });
+  if (videoProntoURL) URL.revokeObjectURL(videoProntoURL);
+  videoProntoURL = URL.createObjectURL(blobMp4);
+  el.videoPronto.src = videoProntoURL;
+  el.baixarVideo.href = videoProntoURL;
+  el.infoVideo.textContent = `${seg(dur)} · ${kb(blobMp4.size)}` +
+    (dur > 5 ? " · o editor do WhatsApp usa até 5 s, você escolhe o pedaço lá" : "");
+  const podeCompartilhar = !!(navigator.canShare && navigator.canShare({ files: [videoProntoFile] }));
+  el.salvarVideo.hidden = !podeCompartilhar;
+  el.baixarVideo.hidden = podeCompartilhar;
+
   const blob = new Blob([dados.buffer], { type: "image/webp" });
-  figurinhaFile = new File([blob], "figurinha.webp", { type: "image/webp" });
   if (figurinhaURL) URL.revokeObjectURL(figurinhaURL);
   figurinhaURL = URL.createObjectURL(blob);
   el.figurinha.src = figurinhaURL;
@@ -250,16 +283,18 @@ function mostrarResultado(dados, dur) {
   const grande = blob.size > LIMITE_BYTES;
   el.info.textContent = `512×512 · ${seg(dur)} · ${kb(blob.size)}` +
     (grande ? " · passou de 500 KB: encurte o trecho para o WhatsApp aceitar" : "");
-  el.compartilhar.hidden = !(navigator.canShare && navigator.canShare({ files: [figurinhaFile] }));
   el.resultado.hidden = false;
-  status(grande ? "Ficou acima do limite do WhatsApp. Diminua a duração e gere de novo." : "Pronto!", grande);
+  status("Pronto! Veja abaixo como colocar no WhatsApp.");
   el.resultado.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-el.compartilhar.addEventListener("click", async () => {
+el.salvarVideo.addEventListener("click", async () => {
   try {
-    await navigator.share({ files: [figurinhaFile] });
+    await navigator.share({ files: [videoProntoFile] });
   } catch (e) {
-    if (e.name !== "AbortError") status("Não deu para compartilhar daqui. Use o botão de baixar.", true);
+    if (e.name !== "AbortError") {
+      el.baixarVideo.hidden = false;
+      status("Não deu para abrir o menu de compartilhar. Use o botão Baixar vídeo.", true);
+    }
   }
 });

@@ -113,7 +113,14 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .xadrez img { width: 100%; height: 100%; display: block; }
 #info { text-align: center; }
 .acoes { display: grid; gap: 8px; margin-top: 14px; }
-.ajuda { margin-top: 14px; font-size: 0.9rem; }
-.ajuda summary { cursor: pointer; font-weight: 600; }
-.ajuda ul { padding-left: 18px; color: var(--muted); }
+
+
+
 footer { color: var(--muted); font-size: 0.8rem; text-align: center; margin-top: 24px; }
+
+h2 { font-size: 1.05rem; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+h2:not(:first-child) { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+.selo { font-size: 0.75rem; font-weight: 600; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 1px 8px; }
+#video-pronto { max-height: 320px; }
+.passos { padding-left: 20px; margin: 14px 0 0; color: var(--muted); font-size: 0.9rem; display: grid; gap: 6px; }
+.passos b { color: var(--text); }
